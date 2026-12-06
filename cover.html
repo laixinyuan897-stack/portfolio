@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=ZCOOL+KuaiLe&family=DM+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="styles.css?v=light20261206" />
-  </head>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net"/><style>.media-status{font:13px/1.6 sans-serif;color:#71394d;margin:8px 0}.media-original{display:inline-block;font:13px/1.6 sans-serif;text-decoration:underline;margin:4px 0 10px}</style></head>
   <body>
     <main class="cover" aria-label="赖欣源个人作品集封面">
       <div class="paper-grain" aria-hidden="true"></div>
@@ -17,7 +17,7 @@
 
       <div class="portrait-wrap" aria-hidden="true">
         <div class="portrait-paper"></div>
-        <img class="portrait" src="assets/web/dorin-portrait-1600.webp" alt="" width="4480" height="6720" srcset="assets/web/dorin-portrait-800.webp 800w, assets/web/dorin-portrait-1600.webp 1600w" sizes="(max-width: 760px) 86vw, 45vw" loading="eager" fetchpriority="high" decoding="async" />
+        <img class="portrait" src="https://cdn.jsdelivr.net/gh/laixinyuan897-stack/portfolio@df0a5cf/assets/web/dorin-portrait-1600.webp" alt="" width="4480" height="6720" srcset="https://cdn.jsdelivr.net/gh/laixinyuan897-stack/portfolio@df0a5cf/assets/web/dorin-portrait-800.webp 800w, https://cdn.jsdelivr.net/gh/laixinyuan897-stack/portfolio@df0a5cf/assets/web/dorin-portrait-1600.webp 1600w" sizes="(max-width: 760px) 86vw, 45vw" loading="eager" fetchpriority="high" decoding="async" data-origin="assets/web/dorin-portrait-1600.webp" />
       </div>
 
       <a class="title-lockup" href="portfolio.html" aria-label="进入赖欣源 Dorin Lai 的个人作品集">
@@ -29,5 +29,53 @@
       <svg class="star star-two" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 2 61 36 97 36 68 57 79 92 50 71 21 92 32 57 3 36 39 36Z"/></svg>
       <div class="orbit" aria-hidden="true"></div>
     </main>
-  </body>
+  <script>
+(() => {
+  const useOrigin = (image) => {
+    if (image.dataset.fallbackUsed || (image.complete && image.naturalWidth > 0)) return;
+    image.dataset.fallbackUsed = "true";
+    image.removeAttribute("srcset");
+    image.src = image.dataset.origin;
+  };
+  document.querySelectorAll("img[data-origin]").forEach((image) => {
+    image.addEventListener("error", () => useOrigin(image), { once: true });
+    window.setTimeout(() => useOrigin(image), 8000);
+  });
+  document.querySelectorAll("video[data-backup]").forEach((video) => {
+    const status = document.createElement("p");
+    status.className = "media-status";
+    status.textContent = "点击播放";
+    video.insertAdjacentElement("afterend", status);
+    let timer;
+    let switched = false;
+    const useBackup = () => {
+      if (switched || video.currentTime > 0) return;
+      switched = true;
+      status.textContent = "正在切换备用线路…";
+      video.src = video.dataset.backup;
+      video.load();
+      video.play().catch(() => {
+        status.textContent = "请再次点击播放，或打开原视频";
+      });
+    };
+    video.addEventListener("play", () => {
+      status.textContent = "正在加载视频…";
+      clearTimeout(timer);
+      timer = window.setTimeout(useBackup, 12000);
+    });
+    video.addEventListener("playing", () => {
+      clearTimeout(timer);
+      status.textContent = "";
+    });
+    video.addEventListener("error", () => {
+      if (switched) {
+        status.textContent = "视频连接失败，可点击下方原视频重试";
+      } else if (!video.paused) {
+        useBackup();
+      }
+    });
+  });
+})();
+
+</script></body>
 </html>
