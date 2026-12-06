@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=ZCOOL+KuaiLe&family=DM+Sans:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="iss-channel.css?v=light20261206" />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net"/><style>.media-status{font:13px/1.6 sans-serif;color:#71394d;margin:8px 0}.media-original{display:inline-block;font:13px/1.6 sans-serif;text-decoration:underline;margin:4px 0 10px}</style></head>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net"/><style>.media-status{font:13px/1.6 sans-serif;color:#71394d;margin:8px 0}.media-original{display:inline-block;font:13px/1.6 sans-serif;text-decoration:underline;margin:4px 0 10px}</style><style>.stream-play{display:block;margin:10px 0;padding:10px 22px;border:1px solid #71394d;border-radius:3px;background:#71394d;color:#fff7f1;font:600 14px/1.5 sans-serif;cursor:pointer}.stream-play[hidden]{display:none!important}.stream-play:focus-visible{outline:2px solid #20191a;outline-offset:3px}</style></head>
   <body>
     <div class="reading-progress" aria-hidden="true"><span></span></div>
     <header class="channel-header">
@@ -149,39 +149,167 @@
     image.addEventListener("error", () => useOrigin(image), { once: true });
     window.setTimeout(() => useOrigin(image), 8000);
   });
-  document.querySelectorAll("video[data-backup]").forEach((video) => {
+})();
+
+</script><script>
+(() => {
+  let library;
+  function loadLibrary() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (library) return library;
+    function load(url) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          script.remove();
+          reject(new Error("Player download timed out"));
+        }, 8000);
+        script.src = url;
+        script.onload = () => {
+          clearTimeout(timer);
+          window.Hls ? resolve(window.Hls) : reject(new Error("Player unavailable"));
+        };
+        script.onerror = () => {
+          clearTimeout(timer);
+          script.remove();
+          reject(new Error("Player unavailable"));
+        };
+        document.head.append(script);
+      });
+    }
+    library = load("https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js")
+      .catch(() => load("vendor/hls-1.7.4.min.js"));
+    return library;
+  }
+  document.querySelectorAll("video[data-stream]").forEach((video) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "stream-play";
+    button.textContent = "播放视频";
+    const heading = video.closest("article")?.querySelector("h3")?.textContent?.trim();
+    button.setAttribute("aria-label", heading ? "播放" + heading : "播放视频");
     const status = document.createElement("p");
     status.className = "media-status";
-    status.textContent = "点击播放";
-    video.insertAdjacentElement("afterend", status);
+    status.setAttribute("role", "status");
+    video.insertAdjacentElement("afterend", button);
+    button.insertAdjacentElement("afterend", status);
+    let controller;
+    let route = 0;
     let timer;
-    let switched = false;
-    const useBackup = () => {
-      if (switched || video.currentTime > 0) return;
-      switched = true;
-      status.textContent = "正在切换备用线路…";
-      video.src = video.dataset.backup;
-      video.load();
-      video.play().catch(() => {
-        status.textContent = "请再次点击播放，或打开原视频";
-      });
-    };
-    video.addEventListener("play", () => {
-      status.textContent = "正在加载视频…";
+    let active = false;
+    let starting = false;
+    const play = () => video.play().catch(() => {
+      status.textContent = "准备完成，请点击视频中的播放按钮";
+      button.hidden = false;
+      button.textContent = "继续播放";
+    });
+    function armTimer() {
       clearTimeout(timer);
-      timer = window.setTimeout(useBackup, 12000);
+      timer = setTimeout(() => {
+        if (!active || video.paused) return;
+        status.textContent = "连接较慢，正在切换线路…";
+        nextRoute();
+      }, 15000);
+    }
+    function nextRoute() {
+      if (!active) return;
+      route += 1;
+      if (route > 2) {
+        clearTimeout(timer);
+        status.textContent = "暂时无法连接视频，请点击“打开原视频”重试";
+        button.hidden = false;
+        button.textContent = "重新连接";
+        active = false;
+        return;
+      }
+      startRoute();
+    }
+    async function startRoute() {
+      const targetRoute = route;
+      const resumeTime = video.currentTime;
+      clearTimeout(timer);
+      if (controller) {
+        controller.destroy();
+        controller = undefined;
+      }
+      status.textContent = route === 0 ? "正在连接视频…" : "正在尝试备用线路…";
+      try {
+        if (route === 2) {
+          video.src = video.dataset.progressive;
+          video.load();
+          if (resumeTime > 0) video.addEventListener("loadedmetadata", () => { video.currentTime = resumeTime; }, { once: true });
+          play();
+          armTimer();
+          return;
+        }
+        const url = route === 0 ? video.dataset.stream : video.dataset.streamOrigin;
+        if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          video.src = url;
+          video.load();
+          if (resumeTime > 0) video.addEventListener("loadedmetadata", () => { video.currentTime = resumeTime; }, { once: true });
+          play();
+          armTimer();
+          return;
+        }
+        status.textContent = "正在准备播放器…";
+        const Hls = await loadLibrary();
+        if (targetRoute !== route || !active) return;
+        if (!Hls.isSupported()) {
+          route = 1;
+          nextRoute();
+          return;
+        }
+        controller = new Hls({
+          enableWorker: false,
+          maxBufferLength: 12,
+          maxMaxBufferLength: 24,
+          startPosition: resumeTime > 0 ? resumeTime : -1
+        });
+        controller.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal && targetRoute === route) nextRoute();
+        });
+        controller.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (targetRoute !== route) return;
+          status.textContent = "正在加载画面…";
+          play();
+        });
+        controller.loadSource(url);
+        controller.attachMedia(video);
+        play();
+        armTimer();
+      } catch (_error) {
+        if (targetRoute === route) nextRoute();
+      }
+    }
+    button.addEventListener("click", async () => {
+      if (starting) return;
+      if (active && video.readyState > 1) {
+        play();
+        return;
+      }
+      video.controls = true;
+      starting = true;
+      active = true;
+      route = 0;
+      button.hidden = true;
+      await startRoute();
+      starting = false;
     });
     video.addEventListener("playing", () => {
       clearTimeout(timer);
       status.textContent = "";
+      button.hidden = true;
     });
-    video.addEventListener("error", () => {
-      if (switched) {
-        status.textContent = "视频连接失败，可点击下方原视频重试";
-      } else if (!video.paused) {
-        useBackup();
+    video.addEventListener("waiting", () => {
+      if (active) {
+        status.textContent = "正在缓冲后续片段…";
+        armTimer();
       }
     });
+    video.addEventListener("pause", () => { clearTimeout(timer); });
+    video.addEventListener("play", () => { if (active) armTimer(); });
+    video.addEventListener("error", () => { if (active && !controller) nextRoute(); });
+    video.addEventListener("ended", () => { clearTimeout(timer); status.textContent = ""; });
   });
 })();
 
