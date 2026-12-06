@@ -202,3 +202,11 @@
   max-width: 290px;
   margin: 0 auto;
 }
+.native-disclosure > summary { display: block; list-style: none; cursor: pointer; }
+.native-disclosure > summary::-webkit-details-marker { display: none; }
+.native-disclosure > summary:focus-visible { outline: 2px solid var(--rose-dark); outline-offset: 4px; }
+.native-disclosure[open] > summary { margin-bottom: 26px; }
+.native-disclosure .open-gallery,
+.native-disclosure .campus-open,
+.native-disclosure .honors-open { pointer-events: none; }
+.reveal, .motion-ready .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }

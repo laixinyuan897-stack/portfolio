@@ -2,7 +2,7 @@ const menuButton = document.querySelector(".menu-toggle");
 const navigation = document.querySelector(".main-nav");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-document.body.classList.add("motion-ready");
+
 
 menuButton?.addEventListener("click", () => {
   const open = menuButton.getAttribute("aria-expanded") !== "true";
@@ -165,68 +165,6 @@ filterButtons.forEach((button) => {
       card.tabIndex = show ? 0 : -1;
     });
   });
-});
-
-const galleryGate = document.querySelector(".gallery-gate");
-const workGallery = document.querySelector(".work-gallery");
-const openGalleryButton = document.querySelector(".open-gallery");
-const closeGalleryButton = document.querySelector(".gallery-close");
-openGalleryButton?.addEventListener("click", () => {
-  if (!galleryGate || !workGallery) return;
-  galleryGate.hidden = true;
-  workGallery.hidden = false;
-  workGallery.classList.add("is-open");
-  openGalleryButton.setAttribute("aria-expanded", "true");
-  window.setTimeout(() => workGallery.querySelector(".filter-chip")?.focus(), 120);
-});
-
-const campusGate = document.querySelector(".campus-gate");
-const campusEntries = document.querySelector(".campus-entries");
-const campusOpen = document.querySelector(".campus-open");
-const campusClose = document.querySelector(".campus-close");
-campusOpen?.addEventListener("click", () => {
-  if (!campusGate || !campusEntries) return;
-  campusGate.hidden = true;
-  campusEntries.hidden = false;
-  campusEntries.classList.add("is-open");
-  campusOpen.setAttribute("aria-expanded", "true");
-  campusEntries.querySelectorAll(".campus-card").forEach((card) => card.classList.add("is-visible"));
-});
-campusClose?.addEventListener("click", () => {
-  if (!campusGate || !campusEntries) return;
-  campusEntries.hidden = true;
-  campusEntries.classList.remove("is-open");
-  campusGate.hidden = false;
-  campusOpen?.setAttribute("aria-expanded", "false");
-  campusGate.querySelector(".campus-open")?.focus();
-});
-
-const honorsGate = document.querySelector(".honors-gate");
-const honorsList = document.querySelector(".honors-list");
-const honorsOpen = document.querySelector(".honors-open");
-const honorsClose = document.querySelector(".honors-close");
-honorsOpen?.addEventListener("click", () => {
-  if (!honorsGate || !honorsList) return;
-  honorsGate.hidden = true;
-  honorsList.hidden = false;
-  honorsList.classList.add("is-open");
-  honorsOpen.setAttribute("aria-expanded", "true");
-});
-honorsClose?.addEventListener("click", () => {
-  if (!honorsGate || !honorsList) return;
-  honorsList.hidden = true;
-  honorsList.classList.remove("is-open");
-  honorsGate.hidden = false;
-  honorsOpen?.setAttribute("aria-expanded", "false");
-  honorsGate.querySelector(".honors-open")?.focus();
-});
-closeGalleryButton?.addEventListener("click", () => {
-  if (!galleryGate || !workGallery) return;
-  workGallery.hidden = true;
-  workGallery.classList.remove("is-open");
-  galleryGate.hidden = false;
-  openGalleryButton?.setAttribute("aria-expanded", "false");
-  galleryGate.querySelector(".open-gallery")?.focus();
 });
 
 const cursorFollower = document.querySelector(".cursor-follower");
